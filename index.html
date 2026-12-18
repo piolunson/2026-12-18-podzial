@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podział — wspólny rachunek</title>
+  <meta name="description" content="Podział rachunku na osoby: pozycje, wspólne dania, napiwek i kto komu oddaje. Działa offline. Szkic zostaje w przeglądarce.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f0ea">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14110e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238c3d16'/%3E%3Crect x='9' y='7' width='14' height='18' rx='1.5' fill='%23fffaf6'/%3E%3Cpath d='M12 12h8M12 16h8M12 20h5' stroke='%238c3d16' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#rozliczenie">Przejdź do rozliczenia</a>
+  <main>
+    <header>
+      <p class="eyebrow">Stół</p>
+      <h1>Podział</h1>
+      <p class="lede">Wspólny rachunek na kilka osób. Dania, napiwek i przelewy zostają tylko w tej przeglądarce.</p>
+    </header>
+
+    <p id="net" class="banner" hidden>Brak połączenia z siecią. Rachunek i tak liczy się na tym urządzeniu.</p>
+    <p id="save-warn" class="banner" hidden>Nie udało się zapisać szkicu w przeglądarce. Dane znikną po zamknięciu karty.</p>
+
+    <section class="card" aria-labelledby="people-h">
+      <div class="section-head">
+        <h2 id="people-h">Osoby</h2>
+        <button type="button" class="ghost" id="example">Przykład</button>
+      </div>
+      <form id="person-form">
+        <div class="add-row">
+          <div class="field grow">
+            <label for="person-name">Imię</label>
+            <input id="person-name" name="person" maxlength="40" autocomplete="name" enterkeyhint="done" required>
+          </div>
+          <button type="submit" class="primary">Dodaj</button>
+        </div>
+      </form>
+      <p id="person-error" class="error" role="alert"></p>
+      <ul id="people" class="people" aria-label="Dodane osoby"></ul>
+      <p id="people-empty" class="hint">Dodaj osoby, które siedzą przy stole. Maksimum 20.</p>
+    </section>
+
+    <section class="card" aria-labelledby="items-h">
+      <h2 id="items-h">Pozycje</h2>
+      <form id="item-form">
+        <div class="pair">
+          <div class="field">
+            <label for="item-name">Nazwa</label>
+            <input id="item-name" name="item" maxlength="80" autocomplete="off" placeholder="np. pizza" enterkeyhint="next">
+          </div>
+          <div class="field">
+            <label for="item-amount">Kwota (zł)</label>
+            <input id="item-amount" name="amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0,00" enterkeyhint="done" aria-describedby="amount-hint">
+          </div>
+        </div>
+        <p id="amount-hint" class="hint">Na przykład 12,50. Puste pole nazwy zapisze się jako „Pozycja”.</p>
+        <fieldset>
+          <legend>Kogo dotyczy</legend>
+          <div class="toggles" id="assignees" role="group" aria-label="Osoby przy tej pozycji"></div>
+          <div class="inline-actions">
+            <button type="button" class="texty" id="pick-all">Wszyscy</button>
+            <button type="button" class="texty" id="pick-none">Nikt</button>
+          </div>
+        </fieldset>
+        <button type="submit" class="primary" id="add-item">Dodaj pozycję</button>
+      </form>
+      <p id="item-error" class="error" role="alert"></p>
+      <ul id="items" class="items" aria-label="Pozycje rachunku"></ul>
+      <p id="items-empty" class="hint">Tu pojawi się lista dań.</p>
+    </section>
+
+    <section class="card" aria-labelledby="pay-h">
+      <h2 id="pay-h">Napiwek i płatność</h2>
+      <fieldset>
+        <legend>Napiwek</legend>
+        <div class="choices">
+          <label><input type="radio" name="tip-mode" value="none" checked> Brak</label>
+          <label><input type="radio" name="tip-mode" value="percent"> Procent</label>
+          <label><input type="radio" name="tip-mode" value="amount"> Kwota</label>
+        </div>
+      </fieldset>
+      <div id="tip-percent-field" class="field" hidden>
+        <label for="tip-percent">Procent napiwku</label>
+        <input id="tip-percent" type="number" inputmode="numeric" min="0" max="100" step="1" value="10">
+      </div>
+      <div id="tip-amount-field" class="field" hidden>
+        <label for="tip-amount">Kwota napiwku (zł)</label>
+        <input id="tip-amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0,00">
+      </div>
+      <p id="tip-error" class="error" role="alert"></p>
+      <label class="check">
+        <input type="checkbox" id="round-zloty">
+        <span>Udziały w pełnych złotych</span>
+      </label>
+      <div class="field">
+        <label for="payer">Kto zapłacił całość</label>
+        <select id="payer">
+          <option value="">Nikt — pokaż tylko udziały</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card" id="rozliczenie" aria-labelledby="sum-h">
+      <div class="section-head">
+        <h2 id="sum-h">Rozliczenie</h2>
+        <button type="button" class="ghost" id="copy" disabled>Kopiuj</button>
+      </div>
+      <div id="stats" class="stats" aria-live="polite"></div>
+      <ul id="shares" class="shares"></ul>
+      <p id="sum-empty" class="hint">Dodaj osoby i pozycje, żeby zobaczyć podział.</p>
+      <details>
+        <summary>Jak liczę</summary>
+        <p>Każda pozycja dzieli się po równo na zaznaczone osoby, co do grosza. Napiwek procentowy liczy się od sumy dań i rozkłada proporcjonalnie. Reszty dostają pierwsze osoby na liście, więc suma udziałów zgadza się z rachunkiem. Pełne złote zaokrąglają udziały metodą największej reszty.</p>
+      </details>
+      <button type="button" class="ghost danger" id="clear" disabled>Wyczyść pozycje</button>
+    </section>
+
+    <p class="dock" id="dock" hidden>
+      <span id="dock-label">Razem</span>
+      <strong id="dock-total">0,00&nbsp;zł</strong>
+    </p>
+
+    <footer>
+      <p>Dane zostają w tej przeglądarce (localStorage). Nie ma konta ani zewnętrznego API. Działa offline.</p>
+    </footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
